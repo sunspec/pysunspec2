@@ -319,7 +319,7 @@ class SunSpecModbusClientDeviceTCP(SunSpecModbusClientDevice):
     def __init__(self, slave_id=1, ipaddr='127.0.0.1', ipport=502, timeout=None, ctx=None, trace_func=None,
                  tls=False, cafile=None, certfile=None, keyfile=None, insecure_skip_tls_verify=False,
                  max_count=modbus_client.REQ_COUNT_MAX, max_write_count=modbus_client.REQ_WRITE_COUNT_MAX,
-                 model_class=SunSpecModbusClientModel):
+                 model_class=SunSpecModbusClientModel, force_multi_write=False):
         SunSpecModbusClientDevice.__init__(self, model_class=model_class)
 
         self.slave_id = slave_id
@@ -342,7 +342,8 @@ class SunSpecModbusClientDeviceTCP(SunSpecModbusClientDevice):
                                                     tls=tls, cafile=cafile, certfile=certfile, keyfile=keyfile,
                                                     insecure_skip_tls_verify=insecure_skip_tls_verify,
                                                     max_count=modbus_client.REQ_COUNT_MAX,
-                                                    max_write_count=modbus_client.REQ_WRITE_COUNT_MAX)
+                                                    max_write_count=modbus_client.REQ_WRITE_COUNT_MAX,
+                                                    force_multi_write=force_multi_write)
 
         if self.client is None:
             raise SunSpecModbusClientError('No modbus tcp client set for device')
