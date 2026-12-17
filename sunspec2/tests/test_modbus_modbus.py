@@ -212,7 +212,7 @@ class TestModbusClientTCP:
         lambda c: c.write(40052, b'\x00\x01\x00\x02'),
     ])
     @pytest.mark.parametrize('failure, expected', [
-        ('recv_reset', ConnectionResetError),
+        ('recv_reset', modbus_client.ModbusClientError),
         ('peer_closed', modbus_client.ModbusClientTimeout),
         ('send_broken', modbus_client.ModbusClientError),
     ])
@@ -232,8 +232,11 @@ class TestModbusClientTCP:
         elif failure == 'send_broken':
             monkeypatch.setattr(c.socket, 'sendall', send_broken)
         # 'peer_closed': the mock socket's empty buffer reads as a closed connection
-        with pytest.raises(expected):
+        with pytest.raises(expected) as exc:
             request_func(c)
+        if failure == 'recv_reset':
+            # the socket error is wrapped, and kept as the cause
+            assert isinstance(exc.value.__cause__, ConnectionResetError)
         # the next request opens a new connection instead of reusing a dead one
         assert c.socket is None
 

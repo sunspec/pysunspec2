@@ -739,10 +739,13 @@ class ModbusClientTCP(object):
         except ModbusClientException:
             # the device answered, so the connection is still usable
             raise
-        except (ModbusClientError, OSError):
+        except ModbusClientError:
             # the connection is no longer usable; the next request opens a new one
             self.disconnect()
             raise
+        except OSError as e:
+            self.disconnect()
+            raise ModbusClientError('Connection error: %s' % str(e)) from e
         finally:
             if local_connect:
                 self.disconnect()
@@ -893,10 +896,13 @@ class ModbusClientTCP(object):
         except ModbusClientException:
             # the device answered, so the connection is still usable
             raise
-        except (ModbusClientError, OSError):
+        except ModbusClientError:
             # the connection is no longer usable; the next request opens a new one
             self.disconnect()
             raise
+        except OSError as e:
+            self.disconnect()
+            raise ModbusClientError('Connection error: %s' % str(e)) from e
         finally:
             if local_connect:
                 self.disconnect()

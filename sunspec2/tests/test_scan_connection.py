@@ -72,7 +72,7 @@ def test_request_after_peer_drops_connection_reconnects(modbus_peer):
         # The device closes the connection the scan kept open, as an idle timeout does.
         connections[0].shutdown(socket.SHUT_RDWR)
         # The request that meets the closed connection fails; the next one reconnects.
-        with pytest.raises((ModbusClientError, OSError)):
+        with pytest.raises(ModbusClientError):
             device.read(40000, 2)
         assert device.read(40000, 2) == b'SunS'
         assert len(connections) == 2
