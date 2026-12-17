@@ -543,11 +543,14 @@ class ModbusClientTCP(object):
             Skip verification of server TLS certificate. Only used if `tls=True`.
         max_count :
             Maximum register count for a single Modbus request.
+        force_multi_write :
+            Use function code 0x10 even for a single register. Defaults to False
+            (function code 0x06 for a single register).
     """
 
     def __init__(self, slave_id=1, ipaddr='127.0.0.1', ipport=502, timeout=None, ctx=None, trace_func=None,
                  tls=False, cafile=CAFILE, certfile=CLIENT_CERTFILE, keyfile=CLIENT_KEYFILE, insecure_skip_tls_verify=False,
-                 max_count=REQ_COUNT_MAX, max_write_count=REQ_WRITE_COUNT_MAX):
+                 max_count=REQ_COUNT_MAX, max_write_count=REQ_WRITE_COUNT_MAX, force_multi_write=False):
 
         self.slave_id = slave_id
         self.ipaddr = ipaddr
@@ -563,6 +566,7 @@ class ModbusClientTCP(object):
         self.tls_verify = not insecure_skip_tls_verify
         self.max_count = max_count
         self.max_write_count = max_write_count
+        self.force_multi_write = force_multi_write
 
         # If using TLS, use the default CA, cert, and key files if they are not specified.
         if self.tls:
@@ -860,7 +864,7 @@ class ModbusClientTCP(object):
             self.connect(self.timeout)
 
         try:
-            if count == 1:
+            if count == 1 and not self.force_multi_write:
                 self._write_single(addr, data)  # If only one register, use Func Code 0x06
             else:
                 while count > 0:
