@@ -450,3 +450,12 @@ opt in when constructing the client::
 
 The same option is available on ``sunspec2.modbus.modbus.ModbusClientTCP``.
 It does not change reads or perform automatic retries after a failed write.
+
+Address point values
+--------------------
+
+``ipv6addr`` values are displayed in standard compressed IPv6 notation (for
+example ``2001:db8::1``). Standard IPv6 input and the older four-32-bit-group
+or unseparated hexadecimal forms are accepted. Applications comparing the
+previous nonstandard text representation should account for the new display
+format. An all-zero IPv6 value remains unimplemented.
