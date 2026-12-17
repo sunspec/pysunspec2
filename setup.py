@@ -5,11 +5,12 @@
   All Rights Reserved
 """
 
+import setuptools
 from setuptools import setup
 
 setup(
     name='pysunspec2',
-    version='1.3.7',
+    version='1.3.8',
     description='Python SunSpec Tools',
     license="Apache Software License, Version 2.0",
     author='SunSpec Alliance',
@@ -30,6 +31,7 @@ setup(
     },
     scripts=['scripts/suns.py'],
     python_requires='>=3.5',
+    setup_requires=['wheel'],
     # pyserial is imported unconditionally by sunspec2/modbus/modbus.py, which
     # is imported by sunspec2/modbus/client.py -- so it is required for any use
     # of the Modbus client (TCP or RTU), not optional. It is kept in
