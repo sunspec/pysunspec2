@@ -237,6 +237,9 @@ class TestModbusClientTCP:
         if failure == 'recv_reset':
             # the socket error is wrapped, and kept as the cause
             assert isinstance(exc.value.__cause__, ConnectionResetError)
+        elif failure == 'send_broken':
+            assert str(exc.value).startswith('Socket write error')
+            assert isinstance(exc.value.__cause__, BrokenPipeError)
         # the next request opens a new connection instead of reusing a dead one
         assert c.socket is None
 

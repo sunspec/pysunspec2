@@ -661,7 +661,7 @@ class ModbusClientTCP(object):
         try:
             self.socket.sendall(req)
         except Exception as e:
-            raise ModbusClientError('Socket write error: %s' % str(e))
+            raise ModbusClientError('Socket write error: %s' % str(e)) from e
 
         while len_remaining > 0:
             c = self.socket.recv(len_remaining)
@@ -775,7 +775,7 @@ class ModbusClientTCP(object):
         try:
             self.socket.sendall(req)
         except Exception as e:
-            raise ModbusClientError('Socket write error: %s' % str(e))
+            raise ModbusClientError('Socket write error: %s' % str(e)) from e
 
         while len_remaining > 0:
             c = self.socket.recv(len_remaining)
@@ -828,7 +828,7 @@ class ModbusClientTCP(object):
         try:
             self.socket.sendall(req)
         except Exception as e:
-            raise ModbusClientError('Socket write error: %s' % str(e))
+            raise ModbusClientError('Socket write error: %s' % str(e)) from e
 
         while len_remaining > 0:
             c = self.socket.recv(len_remaining)
