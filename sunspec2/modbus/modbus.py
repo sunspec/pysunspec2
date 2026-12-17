@@ -661,7 +661,7 @@ class ModbusClientTCP(object):
         try:
             self.socket.sendall(req)
         except Exception as e:
-            raise ModbusClientError('Socket write error: %s' % str(e))
+            raise ModbusClientError('Socket write error: %s' % str(e)) from e
 
         while len_remaining > 0:
             c = self.socket.recv(len_remaining)
@@ -736,6 +736,16 @@ class ModbusClientTCP(object):
             # the response can still arrive, and would be read as the response to the next request
             self.disconnect()
             raise ModbusClientTimeout(str(e))
+        except ModbusClientException:
+            # the device answered, so the connection is still usable
+            raise
+        except ModbusClientError:
+            # the connection is no longer usable; the next request opens a new one
+            self.disconnect()
+            raise
+        except OSError as e:
+            self.disconnect()
+            raise ModbusClientError('Connection error: %s' % str(e)) from e
         finally:
             if local_connect:
                 self.disconnect()
@@ -765,7 +775,7 @@ class ModbusClientTCP(object):
         try:
             self.socket.sendall(req)
         except Exception as e:
-            raise ModbusClientError('Socket write error: %s' % str(e))
+            raise ModbusClientError('Socket write error: %s' % str(e)) from e
 
         while len_remaining > 0:
             c = self.socket.recv(len_remaining)
@@ -818,7 +828,7 @@ class ModbusClientTCP(object):
         try:
             self.socket.sendall(req)
         except Exception as e:
-            raise ModbusClientError('Socket write error: %s' % str(e))
+            raise ModbusClientError('Socket write error: %s' % str(e)) from e
 
         while len_remaining > 0:
             c = self.socket.recv(len_remaining)
@@ -883,6 +893,16 @@ class ModbusClientTCP(object):
             # the response can still arrive, and would be read as the response to the next request
             self.disconnect()
             raise ModbusClientTimeout(str(e))
+        except ModbusClientException:
+            # the device answered, so the connection is still usable
+            raise
+        except ModbusClientError:
+            # the connection is no longer usable; the next request opens a new one
+            self.disconnect()
+            raise
+        except OSError as e:
+            self.disconnect()
+            raise ModbusClientError('Connection error: %s' % str(e)) from e
         finally:
             if local_connect:
                 self.disconnect()

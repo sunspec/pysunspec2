@@ -1,4 +1,5 @@
 """Exercise scan connection ownership against a loopback Modbus TCP peer."""
+import socket
 import socketserver
 import struct
 import threading
@@ -6,6 +7,7 @@ import threading
 import pytest
 
 from sunspec2.modbus.client import SunSpecModbusClientDeviceTCP
+from sunspec2.modbus.modbus import ModbusClientError
 
 
 @pytest.fixture
@@ -57,5 +59,22 @@ def test_scan_preserves_caller_connection(modbus_peer, preconnected, scan_connec
             # A later operation must reuse the same connection as the scan.
             assert device.read(40000, 2) == b'SunS'
         assert len(connections) == 1
+    finally:
+        device.disconnect()
+
+
+def test_request_after_peer_drops_connection_reconnects(modbus_peer):
+    address, connections = modbus_peer
+    device = SunSpecModbusClientDeviceTCP(ipaddr=address[0], ipport=address[1], timeout=1)
+    try:
+        device.connect()
+        device.scan()
+        # The device closes the connection the scan kept open, as an idle timeout does.
+        connections[0].shutdown(socket.SHUT_RDWR)
+        # The request that meets the closed connection fails; the next one reconnects.
+        with pytest.raises(ModbusClientError):
+            device.read(40000, 2)
+        assert device.read(40000, 2) == b'SunS'
+        assert len(connections) == 2
     finally:
         device.disconnect()
