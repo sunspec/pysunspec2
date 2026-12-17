@@ -7,7 +7,7 @@ import threading
 import pytest
 
 from sunspec2.modbus.client import SunSpecModbusClientDeviceTCP
-from sunspec2.modbus.modbus import ModbusClientTCP
+from sunspec2.modbus.modbus import ModbusClientTCP, ModbusClientTimeout
 
 
 @contextlib.contextmanager
@@ -72,7 +72,7 @@ def write_server(accept_single=True):
 def test_reported_single_write_timeout():
     with write_server(accept_single=False) as (port, requests):
         client = ModbusClientTCP(ipport=port, timeout=0.1)
-        with pytest.raises(socket.timeout):
+        with pytest.raises(ModbusClientTimeout):
             client.write(100, b'\x00\x64')
     assert requests == [(1, b'\x06\x00\x64\x00\x64')]
 
