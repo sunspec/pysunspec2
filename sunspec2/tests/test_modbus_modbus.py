@@ -206,6 +206,47 @@ class TestModbusClientTCP:
         # a late response cannot be read as the response to the next request
         assert c.socket is None
 
+    @pytest.mark.parametrize('request_func', [
+        lambda c: c.read(40000, 2),
+        lambda c: c.write(40052, b'\x00\x01'),
+        lambda c: c.write(40052, b'\x00\x01\x00\x02'),
+    ])
+    @pytest.mark.parametrize('failure, expected', [
+        ('recv_reset', ConnectionResetError),
+        ('peer_closed', modbus_client.ModbusClientTimeout),
+        ('send_broken', modbus_client.ModbusClientError),
+    ])
+    def test_connection_error_disconnects(self, monkeypatch, request_func, failure, expected):
+        c = modbus_client.ModbusClientTCP()
+        monkeypatch.setattr(socket, 'socket', MockSocket.mock_socket)
+        c.connect()
+
+        def recv_reset(size):
+            raise ConnectionResetError('connection reset by peer')
+
+        def send_broken(data):
+            raise BrokenPipeError('broken pipe')
+
+        if failure == 'recv_reset':
+            monkeypatch.setattr(c.socket, 'recv', recv_reset)
+        elif failure == 'send_broken':
+            monkeypatch.setattr(c.socket, 'sendall', send_broken)
+        # 'peer_closed': the mock socket's empty buffer reads as a closed connection
+        with pytest.raises(expected):
+            request_func(c)
+        # the next request opens a new connection instead of reusing a dead one
+        assert c.socket is None
+
+    def test_exception_response_keeps_connection(self, monkeypatch):
+        c = modbus_client.ModbusClientTCP()
+        monkeypatch.setattr(socket, 'socket', MockSocket.mock_socket)
+        c.connect()
+        c.socket._set_buffer([b'\x00\x00\x00\x00\x00\x03\x01\x83\x02'])
+        with pytest.raises(modbus_client.ModbusClientException):
+            c.read(40000, 2)
+        # the device answered, so the connection is still usable
+        assert c.socket is not None
+
     def test__write(self, monkeypatch):
         pass
 

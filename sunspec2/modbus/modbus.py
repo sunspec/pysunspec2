@@ -736,6 +736,13 @@ class ModbusClientTCP(object):
             # the response can still arrive, and would be read as the response to the next request
             self.disconnect()
             raise ModbusClientTimeout(str(e))
+        except ModbusClientException:
+            # the device answered, so the connection is still usable
+            raise
+        except (ModbusClientError, OSError):
+            # the connection is no longer usable; the next request opens a new one
+            self.disconnect()
+            raise
         finally:
             if local_connect:
                 self.disconnect()
@@ -883,6 +890,13 @@ class ModbusClientTCP(object):
             # the response can still arrive, and would be read as the response to the next request
             self.disconnect()
             raise ModbusClientTimeout(str(e))
+        except ModbusClientException:
+            # the device answered, so the connection is still usable
+            raise
+        except (ModbusClientError, OSError):
+            # the connection is no longer usable; the next request opens a new one
+            self.disconnect()
+            raise
         finally:
             if local_connect:
                 self.disconnect()
