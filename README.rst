@@ -435,3 +435,18 @@ tox -e py39
 Contribution
 ============
 If you wish to contribute to the project, please contact support@sunspec.org to sign a CLA.
+
+Single-register TCP writes
+--------------------------
+
+By default, TCP clients use Modbus function 0x06 for a single-register write
+and function 0x10 for multiple registers. For devices that only support 0x10,
+opt in when constructing the client::
+
+    from sunspec2.modbus.client import SunSpecModbusClientDeviceTCP
+
+    device = SunSpecModbusClientDeviceTCP(
+        ipaddr='192.0.2.1', force_multi_write=True)
+
+The same option is available on ``sunspec2.modbus.modbus.ModbusClientTCP``.
+It does not change reads or perform automatic retries after a failed write.

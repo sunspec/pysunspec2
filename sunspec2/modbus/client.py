@@ -275,6 +275,9 @@ class SunSpecModbusClientDevice(device.Device):
 
             mid = 0
             while model_id != mb.SUNS_END_MODEL_ID:
+                # A non-terminal model needs both an ID and a length register.
+                if addr == 0xffff:
+                    break
                 # read model and model len separately due to some devices not supplying
                 # count for the end model id
                 model_len_data = self.read(addr + 1, 1)
@@ -284,6 +287,9 @@ class SunSpecModbusClientDevice(device.Device):
                         if not cont:
                             raise SunSpecModbusClientError('Device scan terminated')
                     model_len = mb.data_to_u16(model_len_data)
+                    # blank registers are not a model
+                    if model_id == 0 and model_len == 0:
+                        break
 
                     # read model data
                     ### model_data = self.read(addr, model_len + 2)
@@ -297,6 +303,9 @@ class SunSpecModbusClientDevice(device.Device):
                     self.add_model(model)
 
                     addr += model_len + 2
+                    # no model follows the last register
+                    if addr > 0xffff:
+                        break
                     model_id_data = self.read(addr, 1)
                     if model_id_data and len(model_id_data) == 2:
                         model_id = mb.data_to_u16(model_id_data)
@@ -319,7 +328,7 @@ class SunSpecModbusClientDeviceTCP(SunSpecModbusClientDevice):
     def __init__(self, slave_id=1, ipaddr='127.0.0.1', ipport=502, timeout=None, ctx=None, trace_func=None,
                  tls=False, cafile=None, certfile=None, keyfile=None, insecure_skip_tls_verify=False,
                  max_count=modbus_client.REQ_COUNT_MAX, max_write_count=modbus_client.REQ_WRITE_COUNT_MAX,
-                 model_class=SunSpecModbusClientModel):
+                 model_class=SunSpecModbusClientModel, force_multi_write=False):
         SunSpecModbusClientDevice.__init__(self, model_class=model_class)
 
         self.slave_id = slave_id
@@ -342,7 +351,8 @@ class SunSpecModbusClientDeviceTCP(SunSpecModbusClientDevice):
                                                     tls=tls, cafile=cafile, certfile=certfile, keyfile=keyfile,
                                                     insecure_skip_tls_verify=insecure_skip_tls_verify,
                                                     max_count=modbus_client.REQ_COUNT_MAX,
-                                                    max_write_count=modbus_client.REQ_WRITE_COUNT_MAX)
+                                                    max_write_count=modbus_client.REQ_WRITE_COUNT_MAX,
+                                                    force_multi_write=force_multi_write)
 
         if self.client is None:
             raise SunSpecModbusClientError('No modbus tcp client set for device')

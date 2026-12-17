@@ -1733,6 +1733,82 @@ class TestGroup:
         assert len(groups) == 3
         assert len(groups[0].groups['Pt']) == 4
 
+    def test__init_repeating_group_legacy_count_nested_group(self):
+        # regression test for a repeating group (Crv) that itself contains a nested
+        # repeating group (Pt), as in model 705, when the count must be inferred from
+        # the model length rather than read directly from the count point (count == 0).
+        # each Crv instance is 10 registers of its own points plus 2 Pt points of 2
+        # registers each = 14 registers per curve; two curves make 28 repeating registers.
+        gdef_crv = {
+            "count": "NCrv",
+            "name": "Crv",
+            "groups": [
+                {
+                    "count": "NPt",
+                    "name": "Pt",
+                    "points": [
+                        {"name": "V", "type": "uint16"},
+                        {"name": "Var", "type": "int16"},
+                    ],
+                    "type": "group",
+                }
+            ],
+            "points": [
+                {"name": "ActPt", "type": "uint16"},
+                {"name": "DeptRef", "type": "enum16"},
+                {"name": "Pri", "type": "enum16"},
+                {"name": "VRef", "type": "uint16"},
+                {"name": "VRefAuto", "type": "enum16"},
+                {"name": "VRefAutoEna", "type": "enum16"},
+                {"name": "VRefAutoTms", "type": "uint16"},
+                {"name": "RspTms", "type": "uint32"},
+                {"name": "ReadOnly", "type": "enum16"},
+            ],
+            "type": "group",
+        }
+
+        p_ncrv = device.Point({"name": "NCrv", "type": "uint16"})
+        p_ncrv.value = 0  # count not resolved directly -> falls back to legacy inference
+        p_npt = device.Point({"name": "NPt", "type": "uint16"})
+        p_npt.value = 2
+
+        class FakeModel:
+            pass
+
+        m = FakeModel()
+        m.model_id = 705
+        m.error_info = ''
+        m.add_error = lambda msg: None
+        m.NCrv = p_ncrv
+        m.NPt = p_npt
+        # 11 filler 1-register points bring the non-repeating point total to 13,
+        # matching the 13 non-repeating registers of model 705's top-level group
+        fillers = {'F%d' % i: device.Point({'name': 'F%d' % i, 'type': 'uint16'}) for i in range(11)}
+        m.points = {'NCrv': p_ncrv, 'NPt': p_npt, **fillers}
+        m.points_len = 13
+        m.groups = {}
+        m.len = 41  # 13 non-repeating + 28 repeating (2 curves x 14 registers each)
+
+        g = device.Group.__new__(device.Group)
+        g.model = m
+        g.gname = None
+        g.offset = 0
+        g.len = 0
+        g.points = {}
+        g.groups = {}
+        g.points_len = 0
+        g.group_class = device.Group
+        g.index = None
+        g.access_regions = None
+        g.gdef = None
+
+        groups = g._init_repeating_group(gdef=gdef_crv, model_offset=0, data=None, data_offset=0)
+        assert len(groups) == 2
+        for crv in groups:
+            assert crv.len == 14
+            assert crv.points_len == 10
+            assert len(crv.groups['Pt']) == 2
+
     def test_get_dict(self):
         gdata_705 = {
             "ID": 705,
@@ -2479,20 +2555,20 @@ class TestGroup:
         expected_output = '''      ActPt                                                 4\n''' + \
                           '''      DeptRef                                               1\n''' + \
                           '''      Pri                                                   1\n''' + \
-                          '''      VRef                                                  1 VNomPct\n''' + \
-                          '''      VRefAuto                                              0 VNomPct\n''' + \
+                          '''      VRef                                               0.01 VNomPct\n''' + \
+                          '''      VRefAuto                                            0.0 VNomPct\n''' + \
                           '''      VRefAutoEna                                        None\n''' + \
                           '''      VRefAutoTms                                        None Secs\n''' + \
                           '''      RspTms                                                6 Secs\n''' + \
                           '''      ReadOnly                                              1\n''' + \
-                          '''   01:V                                                  9200 VNomPct\n''' + \
-                          '''   01:Var                                                3000 DeptRef\n''' + \
-                          '''   02:V                                                  9670 VNomPct\n''' + \
-                          '''   02:Var                                                   0 DeptRef\n''' + \
-                          '''   03:V                                                 10300 VNomPct\n''' + \
-                          '''   03:Var                                                   0 DeptRef\n''' + \
-                          '''   04:V                                                 10700 VNomPct\n''' + \
-                          '''   04:Var                                                3000 DeptRef\n'''
+                          '''   01:V                                                  92.0 VNomPct\n''' + \
+                          '''   01:Var                                                30.0 DeptRef\n''' + \
+                          '''   02:V                                                  96.7 VNomPct\n''' + \
+                          '''   02:Var                                                 0.0 DeptRef\n''' + \
+                          '''   03:V                                                 103.0 VNomPct\n''' + \
+                          '''   03:Var                                                 0.0 DeptRef\n''' + \
+                          '''   04:V                                                 107.0 VNomPct\n''' + \
+                          '''   04:Var                                                30.0 DeptRef\n'''
         assert g.get_text() == expected_output
 
 
@@ -2664,54 +2740,54 @@ def test_get_text(model_705_data):
                                '''   01:ActPt                                                 4\n''' + \
                                '''   01:DeptRef                                               1\n''' + \
                                '''   01:Pri                                                   1\n''' + \
-                               '''   01:VRef                                                  1 VNomPct\n''' + \
-                               '''   01:VRefAuto                                              0 VNomPct\n''' + \
+                               '''   01:VRef                                               0.01 VNomPct\n''' + \
+                               '''   01:VRefAuto                                            0.0 VNomPct\n''' + \
                                '''   01:VRefAutoEna                                        None\n''' + \
                                '''   01:VRefAutoTms                                        None Secs\n''' + \
                                '''   01:RspTms                                                6 Secs\n''' + \
                                '''   01:ReadOnly                                              1\n''' + \
-                               '''01:01:V                                                  9200 VNomPct\n''' + \
-                               '''01:01:Var                                                3000 DeptRef\n''' + \
-                               '''01:02:V                                                  9670 VNomPct\n''' + \
-                               '''01:02:Var                                                   0 DeptRef\n''' + \
-                               '''01:03:V                                                 10300 VNomPct\n''' + \
-                               '''01:03:Var                                                   0 DeptRef\n''' + \
-                               '''01:04:V                                                 10700 VNomPct\n''' + \
-                               '''01:04:Var                                                3000 DeptRef\n''' + \
+                               '''01:01:V                                                  92.0 VNomPct\n''' + \
+                               '''01:01:Var                                                30.0 DeptRef\n''' + \
+                               '''01:02:V                                                  96.7 VNomPct\n''' + \
+                               '''01:02:Var                                                 0.0 DeptRef\n''' + \
+                               '''01:03:V                                                 103.0 VNomPct\n''' + \
+                               '''01:03:Var                                                 0.0 DeptRef\n''' + \
+                               '''01:04:V                                                 107.0 VNomPct\n''' + \
+                               '''01:04:Var                                                30.0 DeptRef\n''' + \
                                '''   02:ActPt                                                 4\n''' + \
                                '''   02:DeptRef                                               1\n''' + \
                                '''   02:Pri                                                   1\n''' + \
-                               '''   02:VRef                                                  1 VNomPct\n''' + \
-                               '''   02:VRefAuto                                              0 VNomPct\n''' + \
+                               '''   02:VRef                                               0.01 VNomPct\n''' + \
+                               '''   02:VRefAuto                                            0.0 VNomPct\n''' + \
                                '''   02:VRefAutoEna                                        None\n''' + \
                                '''   02:VRefAutoTms                                        None Secs\n''' + \
                                '''   02:RspTms                                                6 Secs\n''' + \
                                '''   02:ReadOnly                                              0\n''' + \
-                               '''02:01:V                                                  9300 VNomPct\n''' + \
-                               '''02:01:Var                                                3000 DeptRef\n''' + \
-                               '''02:02:V                                                  9570 VNomPct\n''' + \
-                               '''02:02:Var                                                   0 DeptRef\n''' + \
-                               '''02:03:V                                                 10200 VNomPct\n''' + \
-                               '''02:03:Var                                                   0 DeptRef\n''' + \
-                               '''02:04:V                                                 10600 VNomPct\n''' + \
-                               '''02:04:Var                                                4000 DeptRef\n''' + \
+                               '''02:01:V                                                  93.0 VNomPct\n''' + \
+                               '''02:01:Var                                                30.0 DeptRef\n''' + \
+                               '''02:02:V                                                  95.7 VNomPct\n''' + \
+                               '''02:02:Var                                                 0.0 DeptRef\n''' + \
+                               '''02:03:V                                                 102.0 VNomPct\n''' + \
+                               '''02:03:Var                                                 0.0 DeptRef\n''' + \
+                               '''02:04:V                                                 106.0 VNomPct\n''' + \
+                               '''02:04:Var                                                40.0 DeptRef\n''' + \
                                '''   03:ActPt                                                 4\n''' + \
                                '''   03:DeptRef                                               1\n''' + \
                                '''   03:Pri                                                   1\n''' + \
-                               '''   03:VRef                                                  1 VNomPct\n''' + \
-                               '''   03:VRefAuto                                              0 VNomPct\n''' + \
+                               '''   03:VRef                                               0.01 VNomPct\n''' + \
+                               '''   03:VRefAuto                                            0.0 VNomPct\n''' + \
                                '''   03:VRefAutoEna                                        None\n''' + \
                                '''   03:VRefAutoTms                                        None Secs\n''' + \
                                '''   03:RspTms                                                6 Secs\n''' + \
                                '''   03:ReadOnly                                              0\n''' + \
-                               '''03:01:V                                                  9400 VNomPct\n''' + \
-                               '''03:01:Var                                                2000 DeptRef\n''' + \
-                               '''03:02:V                                                  9570 VNomPct\n''' + \
-                               '''03:02:Var                                                   0 DeptRef\n''' + \
-                               '''03:03:V                                                 10500 VNomPct\n''' + \
-                               '''03:03:Var                                                   0 DeptRef\n''' + \
-                               '''03:04:V                                                 10800 VNomPct\n''' + \
-                               '''03:04:Var                                                2000 DeptRef\n'''
+                               '''03:01:V                                                  94.0 VNomPct\n''' + \
+                               '''03:01:Var                                                20.0 DeptRef\n''' + \
+                               '''03:02:V                                                  95.7 VNomPct\n''' + \
+                               '''03:02:Var                                                 0.0 DeptRef\n''' + \
+                               '''03:03:V                                                 105.0 VNomPct\n''' + \
+                               '''03:03:Var                                                 0.0 DeptRef\n''' + \
+                               '''03:04:V                                                 108.0 VNomPct\n''' + \
+                               '''03:04:Var                                                20.0 DeptRef\n'''
     assert expected_output == m.get_text()
 
 
@@ -3318,54 +3394,54 @@ class TestDevice:
                                    '''   01:ActPt                                                 4\n''' + \
                                    '''   01:DeptRef                                               1\n''' + \
                                    '''   01:Pri                                                   1\n''' + \
-                                   '''   01:VRef                                                  1 VNomPct\n''' + \
-                                   '''   01:VRefAuto                                              0 VNomPct\n''' + \
+                                   '''   01:VRef                                               0.01 VNomPct\n''' + \
+                                   '''   01:VRefAuto                                            0.0 VNomPct\n''' + \
                                    '''   01:VRefAutoEna                                        None\n''' + \
                                    '''   01:VRefAutoTms                                        None Secs\n''' + \
                                    '''   01:RspTms                                                6 Secs\n''' + \
                                    '''   01:ReadOnly                                              1\n''' + \
-                                   '''01:01:V                                                  9200 VNomPct\n''' + \
-                                   '''01:01:Var                                                3000 DeptRef\n''' + \
-                                   '''01:02:V                                                  9670 VNomPct\n''' + \
-                                   '''01:02:Var                                                   0 DeptRef\n''' + \
-                                   '''01:03:V                                                 10300 VNomPct\n''' + \
-                                   '''01:03:Var                                                   0 DeptRef\n''' + \
-                                   '''01:04:V                                                 10700 VNomPct\n''' + \
-                                   '''01:04:Var                                                3000 DeptRef\n''' + \
+                                   '''01:01:V                                                  92.0 VNomPct\n''' + \
+                                   '''01:01:Var                                                30.0 DeptRef\n''' + \
+                                   '''01:02:V                                                  96.7 VNomPct\n''' + \
+                                   '''01:02:Var                                                 0.0 DeptRef\n''' + \
+                                   '''01:03:V                                                 103.0 VNomPct\n''' + \
+                                   '''01:03:Var                                                 0.0 DeptRef\n''' + \
+                                   '''01:04:V                                                 107.0 VNomPct\n''' + \
+                                   '''01:04:Var                                                30.0 DeptRef\n''' + \
                                    '''   02:ActPt                                                 4\n''' + \
                                    '''   02:DeptRef                                               1\n''' + \
                                    '''   02:Pri                                                   1\n''' + \
-                                   '''   02:VRef                                                  1 VNomPct\n''' + \
-                                   '''   02:VRefAuto                                              0 VNomPct\n''' + \
+                                   '''   02:VRef                                               0.01 VNomPct\n''' + \
+                                   '''   02:VRefAuto                                            0.0 VNomPct\n''' + \
                                    '''   02:VRefAutoEna                                        None\n''' + \
                                    '''   02:VRefAutoTms                                        None Secs\n''' + \
                                    '''   02:RspTms                                                6 Secs\n''' + \
                                    '''   02:ReadOnly                                              0\n''' + \
-                                   '''02:01:V                                                  9300 VNomPct\n''' + \
-                                   '''02:01:Var                                                3000 DeptRef\n''' + \
-                                   '''02:02:V                                                  9570 VNomPct\n''' + \
-                                   '''02:02:Var                                                   0 DeptRef\n''' + \
-                                   '''02:03:V                                                 10200 VNomPct\n''' + \
-                                   '''02:03:Var                                                   0 DeptRef\n''' + \
-                                   '''02:04:V                                                 10600 VNomPct\n''' + \
-                                   '''02:04:Var                                                4000 DeptRef\n''' + \
+                                   '''02:01:V                                                  93.0 VNomPct\n''' + \
+                                   '''02:01:Var                                                30.0 DeptRef\n''' + \
+                                   '''02:02:V                                                  95.7 VNomPct\n''' + \
+                                   '''02:02:Var                                                 0.0 DeptRef\n''' + \
+                                   '''02:03:V                                                 102.0 VNomPct\n''' + \
+                                   '''02:03:Var                                                 0.0 DeptRef\n''' + \
+                                   '''02:04:V                                                 106.0 VNomPct\n''' + \
+                                   '''02:04:Var                                                40.0 DeptRef\n''' + \
                                    '''   03:ActPt                                                 4\n''' + \
                                    '''   03:DeptRef                                               1\n''' + \
                                    '''   03:Pri                                                   1\n''' + \
-                                   '''   03:VRef                                                  1 VNomPct\n''' + \
-                                   '''   03:VRefAuto                                              0 VNomPct\n''' + \
+                                   '''   03:VRef                                               0.01 VNomPct\n''' + \
+                                   '''   03:VRefAuto                                            0.0 VNomPct\n''' + \
                                    '''   03:VRefAutoEna                                        None\n''' + \
                                    '''   03:VRefAutoTms                                        None Secs\n''' + \
                                    '''   03:RspTms                                                6 Secs\n''' + \
                                    '''   03:ReadOnly                                              0\n''' + \
-                                   '''03:01:V                                                  9400 VNomPct\n''' + \
-                                   '''03:01:Var                                                2000 DeptRef\n''' + \
-                                   '''03:02:V                                                  9570 VNomPct\n''' + \
-                                   '''03:02:Var                                                   0 DeptRef\n''' + \
-                                   '''03:03:V                                                 10500 VNomPct\n''' + \
-                                   '''03:03:Var                                                   0 DeptRef\n''' + \
-                                   '''03:04:V                                                 10800 VNomPct\n''' + \
-                                   '''03:04:Var                                                2000 DeptRef\n'''
+                                   '''03:01:V                                                  94.0 VNomPct\n''' + \
+                                   '''03:01:Var                                                20.0 DeptRef\n''' + \
+                                   '''03:02:V                                                  95.7 VNomPct\n''' + \
+                                   '''03:02:Var                                                 0.0 DeptRef\n''' + \
+                                   '''03:03:V                                                 105.0 VNomPct\n''' + \
+                                   '''03:03:Var                                                 0.0 DeptRef\n''' + \
+                                   '''03:04:V                                                 108.0 VNomPct\n''' + \
+                                   '''03:04:Var                                                20.0 DeptRef\n'''
         get_text_output = d.get_text()
         # dont compare timestamps
         assert get_text_output[get_text_output.index('Model'):] == get_text_expected_output
