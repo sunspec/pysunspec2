@@ -630,7 +630,10 @@ class ModbusClientTCP(object):
             if self.tls:
                 context = ssl.create_default_context(ssl.Purpose.SERVER_AUTH, cafile=self.cafile)
                 context.load_cert_chain(certfile=self.certfile, keyfile=self.keyfile)
-                context.check_hostname = self.tls_verify
+                if not self.tls_verify:
+                    # check_hostname must be off before verify_mode can be CERT_NONE
+                    context.check_hostname = False
+                    context.verify_mode = ssl.CERT_NONE
 
                 self.socket = context.wrap_socket(self.socket, server_side=False, server_hostname=self.ipaddr)
 
