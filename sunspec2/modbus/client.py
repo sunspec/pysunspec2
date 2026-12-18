@@ -105,21 +105,38 @@ class SunSpecModbusClientGroup(device.Group):
     def write(self):
         start_addr = next_addr = self.model.model_addr + self.offset
         data = b''
-        start_addr, next_addr, data = self.write_points(start_addr, next_addr, data)
+        pending = []
+        start_addr, next_addr, data = self.write_points(start_addr, next_addr, data, pending)
         if data:
-            self.model.device.write(start_addr, data)
+            self._write_pending(start_addr, data, pending)
 
-    def write_points(self, start_addr=None, next_addr=None, data=None):
+    def _write_pending(self, start_addr, data, pending):
+        """Write one request of point data, then mark the points it carries as written.
+
+        If the write raises, the points stay dirty so that the next write() sends them again.
         """
-        Write all points that have been modified since the last write operation to the physical device
+        self.model.device.write(start_addr, data)
+        for point in pending:
+            point.dirty = False
+        pending.clear()
+
+    def write_points(self, start_addr=None, next_addr=None, data=None, pending=None):
         """
+        Write all points that have been modified since the last write operation to the physical device.
+
+        Contiguous dirty points are combined into one request. The data of the last request is returned
+        unwritten so that the caller can extend it with the points of the following groups. The points
+        carried by that data are appended to pending and stay dirty until the caller writes the data.
+        """
+        if pending is None:
+            pending = []
 
         for name, point in self.points.items():
             model_addr = self.model.model_addr
             point_offset = point.offset
             point_addr = model_addr + point_offset
             if data and (not point.dirty or point_addr != next_addr):
-                self.model.device.write(start_addr, data)
+                self._write_pending(start_addr, data, pending)
                 data = b''
             if point.dirty:
                 point_len = point.len
@@ -131,14 +148,14 @@ class SunSpecModbusClientGroup(device.Group):
                     start_addr = point_addr
                 next_addr = point_addr + point_len
                 data += point_data
-                point.dirty = False
+                pending.append(point)
 
         for name, group in self.groups.items():
             if isinstance(group, list):
                 for g in group:
-                    start_addr, next_addr, data = g.write_points(start_addr, next_addr, data)
+                    start_addr, next_addr, data = g.write_points(start_addr, next_addr, data, pending)
             else:
-                start_addr, next_addr, data = group.write_points(start_addr, next_addr, data)
+                start_addr, next_addr, data = group.write_points(start_addr, next_addr, data, pending)
 
         return start_addr, next_addr, data
 
@@ -350,8 +367,8 @@ class SunSpecModbusClientDeviceTCP(SunSpecModbusClientDevice):
                                                     ctx=ctx, trace_func=trace_func,
                                                     tls=tls, cafile=cafile, certfile=certfile, keyfile=keyfile,
                                                     insecure_skip_tls_verify=insecure_skip_tls_verify,
-                                                    max_count=modbus_client.REQ_COUNT_MAX,
-                                                    max_write_count=modbus_client.REQ_WRITE_COUNT_MAX,
+                                                    max_count=max_count,
+                                                    max_write_count=max_write_count,
                                                     force_multi_write=force_multi_write)
 
         if self.client is None:

@@ -85,8 +85,8 @@ cvalue.
 
 The value attribute represents the base value for the point. The sf_value attribute represents the scale factor value
 for the point, if applicable. The cvalue attribute represents the computed value for the point. The computed value is
-created by applying the scale factor value to the base value. Value can be get or set using either their value or
-cvalue.
+created by applying the scale factor value to the base value. If the scale factor point reads as not implemented,
+cvalue is None. Value can be get or set using either their value or cvalue.
 
 Here are some get examples, where "d"  is the Device object, "DERMeasureAC[0]" is the Model object , and "LLV" is the
 Point object.

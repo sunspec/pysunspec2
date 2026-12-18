@@ -1665,7 +1665,7 @@ class TestFileClientGroup:
         m.groups['Crv'][0].points['Pri'].sf_value = 3
         assert m.groups['Crv'][0].get_json(computed=True) == '''{"ActPt": 4, "DeptRef": 1000.0,''' + \
                ''' "Pri": 1000.0, "VRef": 0.01, "VRefAuto": 0.0, "VRefAutoEna": null,''' + \
-               ''' "VRefAutoTms": null, "RspTms": 6, "ReadOnly": 1, "Pt": [{"V": 92.0, "Var": 30.0},''' + \
+               ''' "VRefAutoTms": null, "RspTms": null, "ReadOnly": 1, "Pt": [{"V": 92.0, "Var": 30.0},''' + \
                ''' {"V": 96.7, "Var": 0.0}, {"V": 103.0, "Var": 0.0}, {"V": 107.0, "Var": -30.0}]}'''
 
     def test_set_json(self):
@@ -2045,7 +2045,7 @@ class TestFileClientGroup:
                           '''      VRefAuto                                            0.0 VNomPct\n''' + \
                           '''      VRefAutoEna                                        None\n''' + \
                           '''      VRefAutoTms                                        None Secs\n''' + \
-                          '''      RspTms                                                6 Secs\n''' + \
+                          '''      RspTms                                             None Secs\n''' + \
                           '''      ReadOnly                                              1\n''' + \
                           '''   01:V                                                  92.0 VNomPct\n''' + \
                           '''   01:Var                                                30.0 DeptRef\n''' + \
@@ -2212,7 +2212,7 @@ class TestFileClientModel:
                           '''   01:VRefAuto                                            0.0 VNomPct\n''' + \
                           '''   01:VRefAutoEna                                        None\n''' + \
                           '''   01:VRefAutoTms                                        None Secs\n''' + \
-                          '''   01:RspTms                                                6 Secs\n''' + \
+                          '''   01:RspTms                                             None Secs\n''' + \
                           '''   01:ReadOnly                                              1\n''' + \
                           '''01:01:V                                                  92.0 VNomPct\n''' + \
                           '''01:01:Var                                                30.0 DeptRef\n''' + \
@@ -2229,7 +2229,7 @@ class TestFileClientModel:
                           '''   02:VRefAuto                                            0.0 VNomPct\n''' + \
                           '''   02:VRefAutoEna                                        None\n''' + \
                           '''   02:VRefAutoTms                                        None Secs\n''' + \
-                          '''   02:RspTms                                                6 Secs\n''' + \
+                          '''   02:RspTms                                             None Secs\n''' + \
                           '''   02:ReadOnly                                              0\n''' + \
                           '''02:01:V                                                  93.0 VNomPct\n''' + \
                           '''02:01:Var                                                30.0 DeptRef\n''' + \
@@ -2246,7 +2246,7 @@ class TestFileClientModel:
                           '''   03:VRefAuto                                            0.0 VNomPct\n''' + \
                           '''   03:VRefAutoEna                                        None\n''' + \
                           '''   03:VRefAutoTms                                        None Secs\n''' + \
-                          '''   03:RspTms                                                6 Secs\n''' + \
+                          '''   03:RspTms                                             None Secs\n''' + \
                           '''   03:ReadOnly                                              0\n''' + \
                           '''03:01:V                                                  94.0 VNomPct\n''' + \
                           '''03:01:Var                                                20.0 DeptRef\n''' + \
@@ -2419,15 +2419,15 @@ class TestFileClientDevice:
             {'ID': 705, 'L': 67, 'Ena': 1, 'AdptCrvReq': 0, 'AdptCrvRslt': 0, 'NPt': 4, 'NCrv': 3, 'RvrtTms': 0,
              'RvrtRem': 0, 'RvrtCrv': 0, 'V_SF': -2, 'DeptRef_SF': -2, 'RspTms_SF': None, 'Crv': [
                 {'ActPt': 4, 'DeptRef': 1000.0, 'Pri': 1000.0, 'VRef': 0.01, 'VRefAuto': 0.0, 'VRefAutoEna': None,
-                 'VRefAutoTms': None, 'RspTms': 6, 'ReadOnly': 1,
+                 'VRefAutoTms': None, 'RspTms': None, 'ReadOnly': 1,
                  'Pt': [{'V': 92.0, 'Var': 30.0}, {'V': 96.7, 'Var': 0.0}, {'V': 103.0, 'Var': 0.0},
                         {'V': 107.0, 'Var': -30.0}]},
                 {'ActPt': 4, 'DeptRef': 1, 'Pri': 1, 'VRef': 0.01, 'VRefAuto': 0.0, 'VRefAutoEna': None,
-                 'VRefAutoTms': None, 'RspTms': 6, 'ReadOnly': 0,
+                 'VRefAutoTms': None, 'RspTms': None, 'ReadOnly': 0,
                  'Pt': [{'V': 93.0, 'Var': 30.0}, {'V': 95.7, 'Var': 0.0}, {'V': 102.0, 'Var': 0.0},
                         {'V': 106.0, 'Var': -40.0}]},
                 {'ActPt': 4, 'DeptRef': 1, 'Pri': 1, 'VRef': 0.01, 'VRefAuto': 0.0, 'VRefAutoEna': None,
-                 'VRefAutoTms': None, 'RspTms': 6, 'ReadOnly': 0,
+                 'VRefAutoTms': None, 'RspTms': None, 'ReadOnly': 0,
                  'Pt': [{'V': 94.0, 'Var': 20.0}, {'V': 95.7, 'Var': 0.0}, {'V': 105.0, 'Var': 0.0},
                         {'V': 108.0, 'Var': -20.0}]}]}]
 
@@ -2559,14 +2559,14 @@ class TestFileClientDevice:
                            ''' "RvrtTms": 0, "RvrtRem": 0, "RvrtCrv": 0, "V_SF": -2,''' + \
                            ''' "DeptRef_SF": -2, "RspTms_SF": null, "Crv": [{"ActPt": 4,''' + \
                            ''' "DeptRef": 1000.0, "Pri": 1000.0, "VRef": 0.01, "VRefAuto": 0.0,''' + \
-                           ''' "VRefAutoEna": null, "VRefAutoTms": null, "RspTms": 6, "ReadOnly": 1,''' + \
+                           ''' "VRefAutoEna": null, "VRefAutoTms": null, "RspTms": null, "ReadOnly": 1,''' + \
                            ''' "Pt": [{"V": 92.0, "Var": 30.0}, {"V": 96.7, "Var": 0.0}, {"V": 103.0,''' + \
                            ''' "Var": 0.0}, {"V": 107.0, "Var": -30.0}]}, {"ActPt": 4, "DeptRef": 1,''' + \
                            ''' "Pri": 1, "VRef": 0.01, "VRefAuto": 0.0, "VRefAutoEna": null,''' + \
-                           ''' "VRefAutoTms": null, "RspTms": 6, "ReadOnly": 0, "Pt": [{"V": 93.0,''' + \
+                           ''' "VRefAutoTms": null, "RspTms": null, "ReadOnly": 0, "Pt": [{"V": 93.0,''' + \
                            ''' "Var": 30.0}, {"V": 95.7, "Var": 0.0}, {"V": 102.0, "Var": 0.0}, {"V": 106.0,''' + \
                            ''' "Var": -40.0}]}, {"ActPt": 4, "DeptRef": 1, "Pri": 1, "VRef": 0.01,''' + \
-                           ''' "VRefAuto": 0.0, "VRefAutoEna": null, "VRefAutoTms": null, "RspTms": 6,''' + \
+                           ''' "VRefAuto": 0.0, "VRefAutoEna": null, "VRefAutoTms": null, "RspTms": null,''' + \
                            ''' "ReadOnly": 0, "Pt": [{"V": 94.0, "Var": 20.0}, {"V": 95.7, "Var": 0.0},''' + \
                            ''' {"V": 105.0, "Var": 0.0}, {"V": 108.0, "Var": -20.0}]}]}]}'''
         assert d.get_json(computed=True) == get_json_output2
@@ -2879,7 +2879,7 @@ class TestFileClientDevice:
                                    '''   01:VRefAuto                                            0.0 VNomPct\n''' + \
                                    '''   01:VRefAutoEna                                        None\n''' + \
                                    '''   01:VRefAutoTms                                        None Secs\n''' + \
-                                   '''   01:RspTms                                                6 Secs\n''' + \
+                                   '''   01:RspTms                                             None Secs\n''' + \
                                    '''   01:ReadOnly                                              1\n''' + \
                                    '''01:01:V                                                  92.0 VNomPct\n''' + \
                                    '''01:01:Var                                                30.0 DeptRef\n''' + \
@@ -2896,7 +2896,7 @@ class TestFileClientDevice:
                                    '''   02:VRefAuto                                            0.0 VNomPct\n''' + \
                                    '''   02:VRefAutoEna                                        None\n''' + \
                                    '''   02:VRefAutoTms                                        None Secs\n''' + \
-                                   '''   02:RspTms                                                6 Secs\n''' + \
+                                   '''   02:RspTms                                             None Secs\n''' + \
                                    '''   02:ReadOnly                                              0\n''' + \
                                    '''02:01:V                                                  93.0 VNomPct\n''' + \
                                    '''02:01:Var                                                30.0 DeptRef\n''' + \
@@ -2913,7 +2913,7 @@ class TestFileClientDevice:
                                    '''   03:VRefAuto                                            0.0 VNomPct\n''' + \
                                    '''   03:VRefAutoEna                                        None\n''' + \
                                    '''   03:VRefAutoTms                                        None Secs\n''' + \
-                                   '''   03:RspTms                                                6 Secs\n''' + \
+                                   '''   03:RspTms                                             None Secs\n''' + \
                                    '''   03:ReadOnly                                              0\n''' + \
                                    '''03:01:V                                                  94.0 VNomPct\n''' + \
                                    '''03:01:Var                                                20.0 DeptRef\n''' + \
