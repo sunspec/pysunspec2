@@ -237,6 +237,9 @@ class Point(object):
                             sf = self.model.points.get(self.sf)
                         if sf is not None:
                             self.sf_value = sf.value
+                            # without its scale factor the value cannot be computed
+                            if self.sf_value is None:
+                                return None
                         else:
                             raise ModelError('Scale factor %s for point %s not found' % (self.sf, self.pdef['name']))
             if self.sf_value:
@@ -336,7 +339,10 @@ class Point(object):
             self.set_value(self.info.data_to(data[:mb_len * 2]), computed=computed, dirty=dirty)
             if not self.info.is_impl(self.value):
                 self.set_value(None)
-                self.sf_value = None
+                # a scale factor read from a point is read again with the next value; a constant from the
+                # point definition is not, so it is kept
+                if self.sf:
+                    self.sf_value = None
         except Exception as e:
             self.model.add_error('Error setting value for %s: %s' % (self.pdef[mdef.NAME], str(e)))
         return mb_len
