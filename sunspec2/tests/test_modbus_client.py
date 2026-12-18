@@ -336,12 +336,12 @@ class TestSunSpecModbusClientGroup:
         assert d_tcp.common[0].SN.dirty
         assert d_tcp.common[0].Vr.dirty
 
-        tcp_read_buffer = [b'\x00\x00\x00\x00\x00\x87\x01\x03\x84',
+        tcp_read_buffer = [b'\x00\x00\x00\x00\x00\x8b\x01\x03\x88',  # the whole common model, 68 registers
                            b'\x00\x01\x00BSunSpecTest\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'
                            b'\x00\x00\x00\x00\x00\x00TestDevice-1\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'
                            b'\x00\x00\x00\x00\x00\x00\x00\x00opt_a_b_c\x00\x00\x00\x00\x00\x00\x001.2.3\x00\x00\x00'
                            b'\x00\x00\x00\x00\x00\x00\x00\x00sn-123456789\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'
-                           b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00']
+                           b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00']  # DA = 1, Pad
         d_tcp.client.socket.clear_buffer()
         d_tcp.client.socket._set_buffer(tcp_read_buffer)
         d_tcp.common[0].read()
@@ -391,12 +391,13 @@ class TestSunSpecModbusClientGroup:
         assert d_rtu.common[0].SN.dirty
         assert d_rtu.common[0].Vr.dirty
 
-        rtu_read_buffer = [b'\x01\x03\x84\x00\x01',
+        rtu_read_buffer = [b'\x01\x03\x88\x00\x01',  # the whole common model, 68 registers
                            b'\x00BSunSpecTest\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'
                            b'\x00\x00\x00\x00TestDevice-1\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'
                            b'\x00\x00\x00\x00\x00\x00opt_a_b_c\x00\x00\x00\x00\x00\x00\x001.2.3\x00\x00\x00\x00'
                            b'\x00\x00\x00\x00\x00\x00\x00sn-123456789\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'
-                           b'\x00\x00\x00\x00\x00\x00\x00\x00\x00H\xef']
+                           b'\x00\x00\x00\x00\x00\x00\x00\x00\x00'
+                           b'\x00\x01\x00\x00M\xf9']  # DA = 1, Pad, CRC
         d_rtu.client.serial.clear_buffer()
         d_rtu.client.serial._set_buffer(rtu_read_buffer)
         d_rtu.common[0].read()
@@ -465,14 +466,15 @@ class TestSunSpecModbusClientGroup:
         assert d_tcp.common[0].SN.dirty
         assert d_tcp.common[0].Vr.dirty
 
-        tcp_read_buffer = [b'\x00\x00\x00\x00\x00\x87\x01\x03\x84',
+        tcp_read_buffer = [b'\x00\x00\x00\x00\x00\x8b\x01\x03\x88',  # the whole common model, 68 registers
                            b'\x00\x01\x00BSunSpecTest\x00\x00\x00\x00\x00\x00\x00'
                            b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'
                            b'\x00TestDevice-1\x00\x00\x00\x00\x00\x00\x00\x00\x00'
                            b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00opt_a_b_c'
                            b'\x00\x00\x00\x00\x00\x00\x00v0.0.0\x00\x00\x00\x00\x00'
                            b'\x00\x00\x00\x00\x00sn-000\x00\x00\x00\x00\x00\x00\x00'
-                           b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00']
+                           b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'
+                           b'\x00\x01\x00\x00']  # DA = 1, Pad
         d_tcp.client.socket.clear_buffer()
         d_tcp.client.socket._set_buffer(tcp_read_buffer)
         d_tcp.common[0].read()
@@ -524,13 +526,14 @@ class TestSunSpecModbusClientGroup:
         assert d_rtu.common[0].SN.dirty
         assert d_rtu.common[0].Vr.dirty
 
-        rtu_read_buffer = [b'\x01\x03\x84\x00\x01',
+        rtu_read_buffer = [b'\x01\x03\x88\x00\x01',  # the whole common model, 68 registers
                            b'\x00BSunSpecTest\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'
                            b'\x00\x00\x00\x00\x00\x00\x00\x00TestDevice-1\x00\x00\x00\x00\x00\x00'
                            b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00opt_a_b_c\x00'
                            b'\x00\x00\x00\x00\x00\x00v0.0.0\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'
                            b'sn-000\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'
-                           b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xd4h']
+                           b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'
+                           b'\x00\x01\x00\x00\xd3\x80']  # DA = 1, Pad, CRC
         d_rtu.client.serial.clear_buffer()
         d_rtu.client.serial._set_buffer(rtu_read_buffer)
         d_rtu.common[0].read()

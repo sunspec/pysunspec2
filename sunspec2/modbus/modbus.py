@@ -312,8 +312,17 @@ class ModbusClientRTU:
         if not checkCRC(resp[:-2], crc):
             raise ModbusClientError('CRC error')
 
-        if except_code:
+        # a response from another device or to another request is not an answer to this request
+        if resp[0] != int(slave_id) or (resp[1] & 0x7f) != op:
+            raise ModbusClientError('Modbus response format error: slave id %d function %d, expected %d %d' %
+                                    (resp[0], resp[1] & 0x7f, int(slave_id), op))
+
+        if resp[1] & 0x80:
             raise ModbusClientException('Modbus exception %d' % (except_code))
+
+        if resp[2] != int(count) * 2:
+            raise ModbusClientError('Modbus response format error: %d data bytes for %d registers' %
+                                    (resp[2], int(count)))
 
         return resp[3:-2]
 
@@ -685,10 +694,21 @@ class ModbusClientTCP(object):
                 s += '%02X' % c
             self.trace_func(s)
 
-        if except_code:
+        func = resp[TCP_HDR_LEN + 1] & 0x7f
+        if func != op:
+            raise ModbusClientError('Modbus response format error: function %d, expected %d' % (func, op))
+
+        if except_code is not None:
             raise ModbusClientException('Modbus exception %d: addr: %s count: %s' % (except_code, addr, count))
 
-        return resp[(TCP_HDR_LEN + 3):]
+        # a response with fewer or more registers than requested would shift every value after it
+        data = resp[(TCP_HDR_LEN + 3):]
+        byte_count = resp[TCP_HDR_LEN + 2]
+        if byte_count != int(count) * 2 or len(data) != byte_count:
+            raise ModbusClientError('Modbus response format error: %d data bytes for %d registers at addr %s' %
+                                    (len(data), int(count), addr))
+
+        return data
 
     def read(self, addr, count, op=FUNC_READ_HOLDING):
         """ Read Modbus device registers. If no connection exists to the
@@ -799,8 +819,12 @@ class ModbusClientTCP(object):
                 s += '%02X' % c
             self.trace_func(s)
 
-        if except_code:
+        if except_code is not None:
             raise ModbusClientException('Modbus exception: %d' % except_code)
+
+        # the response repeats the function code, address and register count (or value) of the request
+        if resp[TCP_HDR_LEN + 1:] != req[TCP_HDR_LEN + 1:TCP_HDR_LEN + 6]:
+            raise ModbusClientError('Modbus response format error: response does not match the write request')
 
     def _write_single(self, addr, data):
         """
@@ -852,8 +876,12 @@ class ModbusClientTCP(object):
                 s += '%02X' % c
             self.trace_func(s)
 
-        if except_code:
+        if except_code is not None:
             raise ModbusClientException('Modbus exception: %d' % except_code)
+
+        # the response repeats the function code, address and register count (or value) of the request
+        if resp[TCP_HDR_LEN + 1:] != req[TCP_HDR_LEN + 1:TCP_HDR_LEN + 6]:
+            raise ModbusClientError('Modbus response format error: response does not match the write request')
 
     def write(self, addr, data):
         """ Write Modbus device registers. If no connection exists to the
