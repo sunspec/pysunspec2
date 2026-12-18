@@ -350,8 +350,8 @@ class SunSpecModbusClientDeviceTCP(SunSpecModbusClientDevice):
                                                     ctx=ctx, trace_func=trace_func,
                                                     tls=tls, cafile=cafile, certfile=certfile, keyfile=keyfile,
                                                     insecure_skip_tls_verify=insecure_skip_tls_verify,
-                                                    max_count=modbus_client.REQ_COUNT_MAX,
-                                                    max_write_count=modbus_client.REQ_WRITE_COUNT_MAX,
+                                                    max_count=max_count,
+                                                    max_write_count=max_write_count,
                                                     force_multi_write=force_multi_write)
 
         if self.client is None:
