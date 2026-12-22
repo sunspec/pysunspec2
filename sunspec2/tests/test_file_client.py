@@ -2190,6 +2190,13 @@ class TestFileClientModel:
         m.add_error('test error')
         assert m.error_info == 'test error\n'
 
+    def test_group_point_class(self, model_705_data):
+        m = file_client.FileClientModel(705, data=model_705_data)
+        crv = m.groups['Crv'][0]
+        assert isinstance(crv, file_client.FileClientGroup)
+        assert isinstance(crv.points['ActPt'], file_client.FileClientPoint)
+        assert isinstance(crv.groups['Pt'][0].points['V'], file_client.FileClientPoint)
+
     def test_get_text(self, model_705_data):
         m = file_client.FileClientModel(705, data=model_705_data)
         expected_output = '''      ID                                                  705\n''' + \

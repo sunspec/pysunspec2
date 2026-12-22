@@ -418,7 +418,7 @@ class Group(object):
                     gdata = self._group_data(data=data, name=gdef[mdef.NAME])
                     if gdef.get(mdef.COUNT) is not None:
                         g = self._init_repeating_group(gdef=gdef, model_offset=model_offset, data=gdata,
-                                                       data_offset=data_offset)
+                                                       data_offset=data_offset, point_class=point_class)
                         group_count = len(g)
                         if group_count:
                             self.groups[gdef[mdef.NAME]] = g
@@ -427,7 +427,7 @@ class Group(object):
                             data_offset += glen
                     else:
                         g = self.group_class(gdef, model=self.model, model_offset=model_offset, data=gdata,
-                                        data_offset=data_offset)
+                                        data_offset=data_offset, point_class=point_class)
                         self.groups[gdef[mdef.NAME]] = g
                         model_offset += g.len
                         data_offset += g.len
@@ -523,7 +523,7 @@ class Group(object):
         if isinstance(data, list):
             return len(data)
 
-    def _init_repeating_group(self, gdef=None, model_offset=None, data=None, data_offset=0):
+    def _init_repeating_group(self, gdef=None, model_offset=None, data=None, data_offset=0, point_class=None):
         groups = []
         # get group count as a constant
         count = None
@@ -556,7 +556,7 @@ class Group(object):
             for i in range(count):
                 gdata = self._group_data(data=data, index=i)
                 g = self.group_class(gdef=gdef, model=self.model, model_offset=model_offset, data=gdata,
-                                     data_offset=data_offset, index=i+1)
+                                     data_offset=data_offset, point_class=point_class, index=i+1)
                 model_offset += g.len
                 data_offset += g.len
                 groups.append(g)
@@ -568,7 +568,7 @@ class Group(object):
             if model_len:
                 gdata = self._group_data(data=data, name=gdef[mdef.NAME], index=0)
                 g = self.group_class(gdef=gdef, model=self.model, model_offset=model_offset, data=gdata,
-                                     data_offset=data_offset, index=1)
+                                     data_offset=data_offset, point_class=point_class, index=1)
                 group_points_len = g.len
                 # count is (model.len - non-repeating points) / group_points_len
                 # (ID and L points are not included in model length)
@@ -595,7 +595,7 @@ class Group(object):
                     for i in range(count - 1):
                         gdata = self._group_data(data=data, index=(i+1))
                         g = self.group_class(gdef=gdef, model=self.model, model_offset=model_offset, data=gdata,
-                                           data_offset=data_offset, index=i+2)
+                                           data_offset=data_offset, point_class=point_class, index=i+2)
                         model_offset += g.len
                         data_offset += g.len
                         groups.append(g)
