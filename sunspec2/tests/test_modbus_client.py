@@ -694,6 +694,16 @@ class TestSunSpecModbusClientModel:
         assert c_tcp_model.mid is not None
         assert c_tcp_model.__class__.__name__ == 'SunSpecModbusClientModel'
 
+    def test_group_point_class(self):
+        data = {'ID': 705, 'NPt': 1, 'NCrv': 1, 'Crv': [{'ActPt': 1, 'Pt': [{'V': 9200, 'Var': 3000}]}]}
+        fm = file_client.FileClientModel(705, data=data)
+        m = client.SunSpecModbusClientModel(705, model_len=fm.len - 2, data=fm.get_mb())
+        crv = m.groups['Crv'][0]
+        assert isinstance(crv, client.SunSpecModbusClientGroup)
+        assert isinstance(crv.points['ActPt'], client.SunSpecModbusClientPoint)
+        assert isinstance(crv.groups['Pt'][0].points['V'], client.SunSpecModbusClientPoint)
+        assert crv.groups['Pt'][0].points['V'].value == 9200
+
     def test_error(self, monkeypatch):
         d_rtu = client.SunSpecModbusClientDeviceRTU(slave_id=1, name="COM2")
         monkeypatch.setattr(serial, 'Serial', MockPort.mock_port)
