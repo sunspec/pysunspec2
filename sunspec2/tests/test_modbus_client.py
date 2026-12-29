@@ -1337,6 +1337,16 @@ class TestSunSpecModbusClientDeviceRTU:
         assert d.trace_func is None
         assert d.max_count == 125
 
+    @pytest.mark.parametrize('kwargs, expected', [({}, .5), ({'timeout': None}, .5), ({'timeout': 2}, 2)])
+    def test_timeout(self, monkeypatch, kwargs, expected):
+        monkeypatch.setattr(serial, 'Serial', MockPort.mock_port)
+        d = client.SunSpecModbusClientDeviceRTU(1, "COMM_TIMEOUT", **kwargs)
+        try:
+            assert d.client.timeout == expected
+            assert d.client.serial.timeout == expected
+        finally:
+            d.close()
+
     def test_open(self, monkeypatch):
         monkeypatch.setattr(serial, 'Serial', MockPort.mock_port)
         d = client.SunSpecModbusClientDeviceRTU(1, "COMM2")

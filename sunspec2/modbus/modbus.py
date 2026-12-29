@@ -38,6 +38,8 @@ FUNC_READ_INPUT = 4
 FUNC_WRITE_MULTIPLE = 16
 FUNC_WRITE_SINGLE = 6
 
+RTU_DEFAULT_TIMEOUT = 0.5
+
 TEST_NAME = 'test_name'
 
 modbus_rtu_clients = {}
@@ -191,6 +193,9 @@ class ModbusClientRTU:
         self.baudrate = baudrate
         self.parity = parity
         self.serial = None
+        # pyserial waits forever for a response if the timeout is None
+        if timeout is None:
+            timeout = RTU_DEFAULT_TIMEOUT
         self.timeout = timeout
         self.write_timeout = timeout
         self.devices = {}
