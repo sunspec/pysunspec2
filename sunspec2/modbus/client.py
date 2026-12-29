@@ -389,7 +389,7 @@ class SunSpecModbusClientDeviceRTU(SunSpecModbusClientDevice):
                 :const:`PARITY_NONE`.
         timeout :
             Modbus request timeout in seconds. Fractional seconds are permitted
-            such as .5.
+            such as .5. Default is .5 if not specified.
         ctx :
             Context variable to be used by the object creator. Not used by the
             modbus module.
